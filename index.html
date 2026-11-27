@@ -1,0 +1,1624 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<!-- Impostazioni di codifica e viewport per layout fluido su mobile e desktop -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Garage Tuning 2T — Simulatore Meccanico</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    --bg: #0b0c0e;
+    --panel: #121418;
+    --panel-2: #171a20;
+    --border: #252a34;
+    --border-soft: #1d2129;
+    --text: #ffffff;
+    --muted: #9aa3b2;
+    --accent: #ff6a00;
+    --accent-soft: rgba(255, 106, 0, 0.14);
+    --accent-border: rgba(255, 106, 0, 0.55);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 17px;
+    line-height: 1.45;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 132px;
+  }
+
+  .wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 14px 16px 24px;
+  }
+
+  /* Barra Modello & Anno scorrevole (non sticky) */
+  .top-vehicle-bar {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+
+  .top-brand-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .brand-title {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    color: var(--text);
+  }
+
+  .brand-title span {
+    color: var(--accent);
+  }
+
+  .orig-badge {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  .vehicle-selectors {
+    display: grid;
+    grid-template-columns: 1.6fr 0.8fr auto;
+    gap: 12px;
+    align-items: end;
+  }
+
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .field-group label {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.2px;
+  }
+
+  select, button {
+    font-family: inherit;
+    font-size: 16px;
+    color: var(--text);
+  }
+
+  select {
+    width: 100%;
+    height: 44px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 0 12px;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+  }
+
+  select:focus {
+    border-color: var(--accent);
+  }
+
+  .btn-reset {
+    height: 44px;
+    padding: 0 16px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .btn-reset:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Sezione Pignone & Corona */
+  .gearing-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+
+  .gearing-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  .gearing-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .gearing-readout {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .gearing-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .sprocket-control {
+    background: var(--panel-2);
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+
+  .sprocket-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .sprocket-val {
+    color: var(--text);
+    background: #0e1014;
+    border: 1px solid var(--border);
+    padding: 3px 10px;
+    border-radius: 7px;
+    font-size: 15px;
+  }
+
+  /* Slider bianchi con pista ispessita */
+  input[type="range"].white-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 14px;
+    background: #ffffff;
+    border-radius: 999px;
+    outline: none;
+    cursor: pointer;
+    border: 1px solid #d4d8df;
+  }
+
+  input[type="range"].white-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid #ffffff;
+    cursor: pointer;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+  }
+
+  input[type="range"].white-slider::-moz-range-thumb {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid #ffffff;
+    cursor: pointer;
+  }
+
+  .sprocket-scale {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 7px;
+  }
+
+  /* Sezioni componenti */
+  .section-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+
+  .section-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .section-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .section-note {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .options-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .opt-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    width: 100%;
+    text-align: left;
+    background: var(--panel-2);
+    border: 1px solid var(--border-soft);
+    border-radius: 9px;
+    padding: 11px 14px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .opt-item:hover {
+    border-color: #3a4252;
+  }
+
+  .opt-item.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+
+  .opt-left {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+  }
+
+  .opt-indicator {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    border: 2px solid #667085;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .opt-item.multi .opt-indicator {
+    border-radius: 5px;
+  }
+
+  .opt-item.active .opt-indicator {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
+  .opt-item.active .opt-indicator::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    background: #ffffff;
+    border-radius: 50%;
+  }
+
+  .opt-item.multi.active .opt-indicator::after {
+    content: "✓";
+    width: auto;
+    height: auto;
+    background: none;
+    font-size: 12px;
+    font-weight: 900;
+    line-height: 1;
+  }
+
+  .opt-name {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .opt-price {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    flex-shrink: 0;
+    text-align: right;
+  }
+
+  /* Pulsante analisi finale */
+  .analyze-area {
+    margin-top: 18px;
+    margin-bottom: 16px;
+  }
+
+  .btn-analyze {
+    width: 100%;
+    height: 52px;
+    background: var(--accent);
+    color: #ffffff;
+    border: none;
+    border-radius: 11px;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    cursor: pointer;
+  }
+
+  .btn-analyze:hover {
+    filter: brightness(1.08);
+  }
+
+  /* Pannello risultato finale */
+  .result-panel {
+    display: none;
+    background: var(--panel);
+    border: 1px solid var(--accent-border);
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 18px;
+    font-size: 18.5px;
+    line-height: 1.55;
+  }
+
+  .result-panel.visible {
+    display: block;
+  }
+
+  .result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .result-title {
+    font-size: 21px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+
+  .result-total {
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .result-block {
+    margin-bottom: 16px;
+  }
+
+  .result-block:last-child {
+    margin-bottom: 0;
+  }
+
+  .result-block h3 {
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  .summary-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .summary-list li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 10px;
+    background: var(--panel-2);
+    border-radius: 8px;
+    font-size: 17.5px;
+  }
+
+  .summary-key {
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .summary-val {
+    color: var(--text);
+    font-weight: 700;
+    text-align: right;
+  }
+
+  .advice-list {
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .advice-list li {
+    color: var(--text);
+    font-size: 18px;
+  }
+
+  .secondary-advice-box {
+    background: var(--panel-2);
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+
+  .bonus-advice-box {
+    background: var(--panel-2);
+    border-left: 4px solid #38bdf8;
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+
+  .problem-box {
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.65);
+    border-left: 5px solid #ef4444;
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+
+  .problem-title {
+    color: #ef4444;
+    font-size: 19px;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+
+  .problem-text {
+    color: #fecaca;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .secondary-advice-box .advice-list {
+    margin-top: 4px;
+  }
+
+  /* Barra fissa inferiore */
+  .bottom-telemetry {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(11, 12, 14, 0.96);
+    border-top: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+    z-index: 50;
+    padding: 10px 14px;
+  }
+
+  .bottom-inner {
+    max-width: 980px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .tele-cell {
+    background: var(--panel);
+    border: 1px solid var(--border-soft);
+    border-radius: 9px;
+    padding: 8px 10px;
+  }
+
+  .tele-cell.left {
+    text-align: left;
+  }
+
+  .tele-cell.center {
+    text-align: center;
+  }
+
+  .tele-cell.right {
+    text-align: right;
+  }
+
+  .tele-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+
+  .tele-value {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  .tele-delta {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .quad-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 10px;
+    margin-top: 8px;
+  }
+
+  .quad-table td {
+    width: 50%;
+    height: 145px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    text-align: center;
+    vertical-align: middle;
+  }
+
+  .quad-label {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-bottom: 6px;
+  }
+
+  .quad-val {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1.2;
+    margin-bottom: 4px;
+  }
+
+  .quad-sub {
+    font-size: 14px;
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* Colori distinti per ciascun riquadro del Quadro Prestazioni */
+  .quad-val.color-hp {
+    color: #ff6a00;
+  }
+
+  .quad-val.color-speed {
+    color: #38bdf8;
+  }
+
+  .quad-val.color-wheelie {
+    color: #f59e0b;
+  }
+
+  .quad-val.color-time {
+    color: #c084fc;
+  }
+
+  .quad-val.color-weight {
+    color: #f472b6;
+  }
+
+  .quad-val.color-reliability {
+    color: #22c55e;
+  }
+
+  .color-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .color-table th {
+    background: #231710;
+    color: #ff9447;
+    font-weight: 800;
+    padding: 11px 12px;
+    text-align: left;
+    font-size: 16.5px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .color-table td {
+    padding: 10px 12px;
+    text-align: left;
+    font-size: 16.5px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .color-table tr.row-a {
+    background: rgba(255, 106, 0, 0.12);
+  }
+
+  .color-table tr.row-b {
+    background: rgba(59, 130, 246, 0.12);
+  }
+
+  .color-table tr.row-c {
+    background: rgba(16, 185, 129, 0.12);
+  }
+
+  .color-table tr.row-d {
+    background: rgba(245, 158, 11, 0.12);
+  }
+
+  .color-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  @media (max-width: 720px) {
+    .vehicle-selectors {
+      grid-template-columns: 1fr;
+    }
+
+    .gearing-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .bottom-inner {
+      gap: 6px;
+    }
+
+    .tele-value {
+      font-size: 16px;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Barra Modello & Anno scorrevole -->
+    <header class="top-vehicle-bar" id="topVehicleBar">
+      <div class="top-brand-line">
+        <div class="brand-title">GARAGE TUNING <span>2T</span></div>
+        <div class="orig-badge" id="origStatusBadge">100% Originale</div>
+      </div>
+      <div class="vehicle-selectors">
+        <div class="field-group">
+          <label for="modelSelect">Modello (50cc 2T)</label>
+          <select id="modelSelect"></select>
+        </div>
+        <div class="field-group">
+          <label for="yearSelect">Anno</label>
+          <select id="yearSelect"></select>
+        </div>
+        <button type="button" class="btn-reset" id="resetBtn">Ripristina</button>
+      </div>
+    </header>
+
+    <!-- Sezione Pignone & Corona -->
+    <section class="gearing-box">
+      <div class="gearing-header">
+        <div class="gearing-title">Pignone &amp; Corona</div>
+        <div class="gearing-readout" id="gearingReadout">15 denti / 60 denti — Rapporto 4.00</div>
+      </div>
+      <div class="gearing-grid">
+        <div class="sprocket-control">
+          <div class="sprocket-top">
+            <span>Pignone</span>
+            <span class="sprocket-val" id="pinionVal">15 denti</span>
+          </div>
+          <input type="range" class="white-slider" id="pinionSlider" min="11" max="19" step="1" value="15">
+          <div class="sprocket-scale">
+            <span>11 denti</span>
+            <span>15 denti</span>
+            <span>19 denti</span>
+          </div>
+        </div>
+        <div class="sprocket-control">
+          <div class="sprocket-top">
+            <span>Corona</span>
+            <span class="sprocket-val" id="sprocketVal">60 denti</span>
+          </div>
+          <input type="range" class="white-slider" id="sprocketSlider" min="45" max="72" step="1" value="60">
+          <div class="sprocket-scale">
+            <span>45 denti</span>
+            <span>58 denti</span>
+            <span>72 denti</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sezioni componenti dinamiche -->
+    <main id="catalogContainer"></main>
+
+    <!-- Pulsante analisi finale -->
+    <div class="analyze-area">
+      <button type="button" class="btn-analyze" id="analyzeBtn">Analizza configurazione completa</button>
+    </div>
+
+    <!-- Pannello risultato finale -->
+    <section class="result-panel" id="resultPanel" aria-live="polite"></section>
+  </div>
+
+  <!-- Barra telemetria fissa in basso -->
+  <footer class="bottom-telemetry">
+    <div class="bottom-inner">
+      <div class="tele-cell left">
+        <div class="tele-label">Velocità massima</div>
+        <div class="tele-value" id="speedValue">46 km/h</div>
+        <div class="tele-delta" id="speedDelta">Originale: 46 km/h (+0)</div>
+      </div>
+      <div class="tele-cell center">
+        <div class="tele-label">Spunto 0–100m</div>
+        <div class="tele-value" id="accelValue">9.2 s</div>
+        <div class="tele-delta" id="accelDelta">Originale: 9.2 s (0.0s)</div>
+      </div>
+      <div class="tele-cell right">
+        <div class="tele-label">Impennata (1–10)</div>
+        <div class="tele-value" id="wheelieValue">3.0 / 10</div>
+        <div class="tele-delta" id="wheelieDelta">Originale: 3.0 / 10 (+0.0)</div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Elenco degli anni disponibili dal 2026 al 1998
+    const YEARS = [];
+    for (let y = 2026; y >= 1998; y--) {
+      YEARS.push(y);
+    }
+
+    // Catalogo di 34 modelli 50cc 2T (motard e scooter, senza Vespa)
+    const VEHICLES = [
+      { id: "vent-derapage-50", name: "Vent Derapage 50", type: "motard", baseSpeed: 46, baseAccel: 9.2, baseWheelie: 2.4, pinion: 15, sprocket: 60 },
+      { id: "vent-baja-rr-50", name: "Vent Baja RR 50", type: "motard", baseSpeed: 45, baseAccel: 9.4, baseWheelie: 2.3, pinion: 15, sprocket: 60 },
+      { id: "aprilia-sx-50", name: "Aprilia SX 50", type: "motard", baseSpeed: 46, baseAccel: 9.1, baseWheelie: 2.4, pinion: 15, sprocket: 60 },
+      { id: "aprilia-rx-50", name: "Aprilia RX 50", type: "motard", baseSpeed: 45, baseAccel: 9.3, baseWheelie: 2.4, pinion: 15, sprocket: 60 },
+      { id: "beta-rr-motard-50", name: "Beta RR Motard 50", type: "motard", baseSpeed: 45, baseAccel: 9.3, baseWheelie: 2.3, pinion: 15, sprocket: 60 },
+      { id: "beta-rr-enduro-50", name: "Beta RR Enduro 50", type: "motard", baseSpeed: 45, baseAccel: 9.5, baseWheelie: 2.4, pinion: 15, sprocket: 60 },
+      { id: "rieju-mrt-50", name: "Rieju MRT 50 Supermotard / Pro", type: "motard", baseSpeed: 45, baseAccel: 9.4, baseWheelie: 2.3, pinion: 15, sprocket: 60 },
+      { id: "sherco-sm-50-factory", name: "Sherco SM 50 Factory", type: "motard", baseSpeed: 46, baseAccel: 9.0, baseWheelie: 2.5, pinion: 15, sprocket: 60 },
+      { id: "hm-derapage-50", name: "HM Derapage 50", type: "motard", baseSpeed: 46, baseAccel: 9.1, baseWheelie: 2.5, pinion: 15, sprocket: 60 },
+      { id: "hm-crm-50", name: "HM CRM 50", type: "motard", baseSpeed: 45, baseAccel: 9.3, baseWheelie: 2.4, pinion: 15, sprocket: 60 },
+      { id: "fantic-xm-50", name: "Fantic XM 50 Performance", type: "motard", baseSpeed: 46, baseAccel: 9.0, baseWheelie: 2.5, pinion: 15, sprocket: 60 },
+      { id: "fantic-xe-50", name: "Fantic XE 50 Competition", type: "motard", baseSpeed: 45, baseAccel: 9.2, baseWheelie: 2.5, pinion: 15, sprocket: 60 },
+      { id: "fantic-caballero-50", name: "Fantic Caballero 50 Scrambler / Motard", type: "motard", baseSpeed: 45, baseAccel: 9.3, baseWheelie: 2.3, pinion: 15, sprocket: 60 },
+      { id: "yamaha-dt-50x", name: "Yamaha DT 50X", type: "motard", baseSpeed: 45, baseAccel: 9.4, baseWheelie: 2.2, pinion: 15, sprocket: 60 },
+      { id: "derbi-senda-sm-50", name: "Derbi Senda SM 50", type: "motard", baseSpeed: 46, baseAccel: 9.1, baseWheelie: 2.4, pinion: 15, sprocket: 60 },
+      { id: "motorhispania-rx-50", name: "Motorhispania RX / Furia 50", type: "motard", baseSpeed: 45, baseAccel: 9.4, baseWheelie: 2.2, pinion: 15, sprocket: 60 },
+      { id: "malaguti-xsm-50", name: "Malaguti XSM 50", type: "motard", baseSpeed: 45, baseAccel: 9.5, baseWheelie: 2.2, pinion: 15, sprocket: 60 },
+      { id: "peugeot-xp6-50", name: "Peugeot XP6 / XPS 50", type: "motard", baseSpeed: 45, baseAccel: 9.4, baseWheelie: 2.2, pinion: 15, sprocket: 60 },
+      { id: "kawasaki-ksr-50", name: "Kawasaki KSR / D-Tracker 50", type: "motard", baseSpeed: 44, baseAccel: 9.6, baseWheelie: 2.4, pinion: 15, sprocket: 60 },
+      { id: "yamaha-aerox-50", name: "Yamaha Aerox 50 2T", type: "scooter", baseSpeed: 46, baseAccel: 8.9, baseWheelie: 2.6, pinion: 15, sprocket: 60 },
+      { id: "piaggio-zip-sp-50", name: "Piaggio Zip SP 50 2T", type: "scooter", baseSpeed: 46, baseAccel: 8.7, baseWheelie: 2.9, pinion: 15, sprocket: 60 },
+      { id: "yamaha-jog-50", name: "Yamaha Jog R / RR 50", type: "scooter", baseSpeed: 45, baseAccel: 8.8, baseWheelie: 2.7, pinion: 15, sprocket: 60 },
+      { id: "aprilia-sr-50", name: "Aprilia SR 50 R / Factory", type: "scooter", baseSpeed: 46, baseAccel: 9.0, baseWheelie: 2.5, pinion: 15, sprocket: 60 },
+      { id: "gilera-runner-50", name: "Gilera Runner 50 SP", type: "scooter", baseSpeed: 46, baseAccel: 9.0, baseWheelie: 2.5, pinion: 15, sprocket: 60 },
+      { id: "piaggio-nrg-50", name: "Piaggio NRG Power 50", type: "scooter", baseSpeed: 46, baseAccel: 8.9, baseWheelie: 2.6, pinion: 15, sprocket: 60 },
+      { id: "mbk-booster-50", name: "MBK Booster / Booster Spirit 50", type: "scooter", baseSpeed: 45, baseAccel: 8.8, baseWheelie: 2.8, pinion: 15, sprocket: 60 },
+      { id: "mbk-nitro-50", name: "MBK Nitro 50", type: "scooter", baseSpeed: 46, baseAccel: 8.9, baseWheelie: 2.6, pinion: 15, sprocket: 60 },
+      { id: "italjet-dragster-50", name: "Italjet Dragster 50 2T", type: "scooter", baseSpeed: 45, baseAccel: 9.0, baseWheelie: 2.7, pinion: 15, sprocket: 60 },
+      { id: "piaggio-ciao-si-50", name: "Piaggio Ciao / Si 50", type: "scooter", baseSpeed: 42, baseAccel: 10.2, baseWheelie: 1.8, pinion: 15, sprocket: 60 },
+      { id: "piaggio-bravo-boxer-50", name: "Piaggio Bravo / Boxer 50", type: "scooter", baseSpeed: 42, baseAccel: 10.0, baseWheelie: 1.9, pinion: 15, sprocket: 60 },
+      { id: "malaguti-phantom-f12-50", name: "Malaguti Phantom F12 50 2T", type: "scooter", baseSpeed: 46, baseAccel: 8.9, baseWheelie: 2.6, pinion: 15, sprocket: 60 },
+      { id: "malaguti-phantom-f15-50", name: "Malaguti Phantom F15 Firefox 50", type: "scooter", baseSpeed: 46, baseAccel: 9.0, baseWheelie: 2.5, pinion: 15, sprocket: 60 },
+      { id: "peugeot-speedfight-2-50", name: "Peugeot Speedfight 2 50 2T", type: "scooter", baseSpeed: 45, baseAccel: 9.1, baseWheelie: 2.4, pinion: 15, sprocket: 60 },
+      { id: "aprilia-scarabeo-50-2t", name: "Aprilia Scarabeo 50 2T", type: "scooter", baseSpeed: 45, baseAccel: 9.2, baseWheelie: 2.2, pinion: 15, sprocket: 60 }
+    ];
+
+    // Tutte le 11 sezioni del catalogo componenti
+    const SECTIONS = [
+      {
+        id: "cylinder",
+        title: "Gruppo Termico / Cilindrata",
+        note: "Selezione singola",
+        multi: false,
+        items: [
+          { id: "orig-50", name: "50cc Originale (100% di serie)", price: 0, power: 0, topBonus: 0, wheelieBonus: 0, tier: 0 },
+          { id: "50-sport-70", name: "50cc Sport / 70cc Base Ghisa", price: 135, power: 14, topBonus: 11, wheelieBonus: 0.7, tier: 1 },
+          { id: "70-dr-ghisa", name: "70cc DR Ghisa Bifascia", price: 145, power: 19, topBonus: 16, wheelieBonus: 1.0, tier: 2 },
+          { id: "70-top-trophy", name: "70cc Top Performances Trophy Ghisa", price: 165, power: 22, topBonus: 18, wheelieBonus: 1.2, tier: 2 },
+          { id: "70-alluminio", name: "70cc Alluminio Sport / Racing (Malossi MHR / Polini)", price: 255, power: 30, topBonus: 24, wheelieBonus: 1.7, tier: 3 },
+          { id: "top-80", name: "Top 80cc (Top Performances TPR / Pink 80)", price: 285, power: 38, topBonus: 28, wheelieBonus: 2.2, tier: 4 },
+          { id: "tpr-86", name: "TPR 86cc (Top Performances Corsa Lunga)", price: 310, power: 47, topBonus: 32, wheelieBonus: 2.8, tier: 5 },
+          { id: "90-most-used", name: "90cc Racing (2Fast / Malossi Big Bore 90 — il 90 più usato)", price: 495, power: 55, topBonus: 35, wheelieBonus: 3.3, tier: 6 },
+          { id: "two-stage-100", name: "Two Stage 100cc (Elaborazione Estrema 100)", price: 590, power: 64, topBonus: 38, wheelieBonus: 3.9, tier: 7 },
+          { id: "polini-101", name: "Polini 101cc Racing / Big Evo", price: 640, power: 67, topBonus: 39, wheelieBonus: 4.1, tier: 7 }
+        ]
+      },
+      {
+        id: "exhaust",
+        title: "Marmitte / Scarichi",
+        note: "Selezione singola",
+        multi: false,
+        items: [
+          { id: "scarico-orig", name: "Scarico Originale (100% di serie)", price: 0, power: 0, topBonus: 0, wheelieBonus: 0, tier: 0 },
+          { id: "giannelli-street-omologato", name: "Giannelli Street / Omologato Strada", price: 140, power: 9, topBonus: 7, wheelieBonus: 0.3, tier: 1 },
+          { id: "giannelli-record-enduro", name: "Giannelli Record / Enduro Sport", price: 175, power: 14, topBonus: 11, wheelieBonus: 0.6, tier: 2 },
+          { id: "voca-rookie-chromed", name: "Voca Rookie / Chromed 50–70", price: 190, power: 16, topBonus: 12, wheelieBonus: 0.7, tier: 2 },
+          { id: "yasuni-r-r2", name: "Yasuni R / R2 Sport", price: 220, power: 20, topBonus: 15, wheelieBonus: 0.9, tier: 3 },
+          { id: "polini-for-race", name: "Polini For Race 3 / 4", price: 255, power: 23, topBonus: 17, wheelieBonus: 1.1, tier: 3 },
+          { id: "malossi-mhr-replica", name: "Malossi MHR Replica", price: 260, power: 25, topBonus: 18, wheelieBonus: 1.2, tier: 4 },
+          { id: "voca-warrior-carbon", name: "Voca Warrior / Carbon 70–80", price: 285, power: 31, topBonus: 21, wheelieBonus: 1.5, tier: 5 },
+          { id: "voca-big-bore-86-100", name: "Voca Big Bore 86–100 (Racing / Calibrata)", price: 420, power: 40, topBonus: 25, wheelieBonus: 2.0, tier: 6 }
+        ]
+      },
+      {
+        id: "carburetor",
+        title: "Carburatore (17.5mm – 30mm)",
+        note: "Selezione singola",
+        multi: false,
+        items: [
+          { id: "carb-orig", name: "Carburatore Originale (100% di serie)", price: 0, power: 0, topBonus: 0, wheelieBonus: 0, mm: 14 },
+          { id: "carb-17-5", name: "Dell'Orto PHVA / PHBN 17.5mm", price: 78, power: 5, topBonus: 4, wheelieBonus: 0.2, mm: 17.5 },
+          { id: "carb-19", name: "Dell'Orto PHBG 19mm", price: 92, power: 9, topBonus: 7, wheelieBonus: 0.4, mm: 19 },
+          { id: "carb-21", name: "Dell'Orto PHBG 21mm DS / Racing", price: 108, power: 13, topBonus: 10, wheelieBonus: 0.6, mm: 21 },
+          { id: "carb-24", name: "PWK / VHST 24mm", price: 145, power: 18, topBonus: 13, wheelieBonus: 0.8, mm: 24 },
+          { id: "carb-28", name: "PWK / Keihin 28mm", price: 185, power: 24, topBonus: 16, wheelieBonus: 1.1, mm: 28 },
+          { id: "carb-30", name: "PWK 30mm Racing", price: 215, power: 28, topBonus: 18, wheelieBonus: 1.3, mm: 30 }
+        ]
+      },
+      {
+        id: "reed",
+        title: "Pacco Lamellare",
+        note: "Selezione singola",
+        multi: false,
+        items: [
+          { id: "reed-orig", name: "Pacco Lamellare Originale", price: 0, power: 0, topBonus: 0, wheelieBonus: 0 },
+          { id: "reed-carbon-030", name: "Lamelle in Carbonio 0.30 / 0.35mm", price: 32, power: 3, topBonus: 2, wheelieBonus: 0.15 },
+          { id: "reed-vl16-vl17", name: "Malossi VL16 / VL17 Lamellare", price: 68, power: 6, topBonus: 4, wheelieBonus: 0.25 },
+          { id: "reed-vforce", name: "V-Force 3 / 4 Racing", price: 115, power: 9, topBonus: 6, wheelieBonus: 0.4 }
+        ]
+      },
+      {
+        id: "intake",
+        title: "Collettore Aspirazione",
+        note: "Selezione singola",
+        multi: false,
+        items: [
+          { id: "intake-orig", name: "Collettore Aspirazione Originale", price: 0, power: 0, topBonus: 0, wheelieBonus: 0 },
+          { id: "intake-sport", name: "Collettore Sportivo Gomma / Alluminio", price: 28, power: 2, topBonus: 1.5, wheelieBonus: 0.1 },
+          { id: "intake-dritto-racing", name: "Collettore Dritto / Orientabile Racing", price: 54, power: 5, topBonus: 3.5, wheelieBonus: 0.2 }
+        ]
+      },
+      {
+        id: "airfilter",
+        title: "Filtri Aria",
+        note: "Selezione singola",
+        multi: false,
+        items: [
+          { id: "filter-orig", name: "Filtro Originale (Airbox di serie)", price: 0, power: 0, topBonus: 0, wheelieBonus: 0 },
+          { id: "filter-sponge", name: "Filtro a Spugna Racing", price: 20, power: 2.5, topBonus: 1.8, wheelieBonus: 0.12 },
+          { id: "filter-cone-std", name: "Filtro a Cono Standard", price: 22, power: 3.5, topBonus: 2.2, wheelieBonus: 0.18 },
+          { id: "filter-cone-open", name: "Filtro a Cono Racing Aperto", price: 28, power: 4.5, topBonus: 2.8, wheelieBonus: 0.22 },
+          { id: "filter-cone-angled", name: "Filtro a Cono Piega 45° / 90°", price: 32, power: 5, topBonus: 3, wheelieBonus: 0.25 },
+          { id: "filter-cone-cover", name: "Filtro a Cono con Cuffia Antipolvere", price: 36, power: 5.5, topBonus: 3.2, wheelieBonus: 0.28 }
+        ]
+      },
+      {
+        id: "crankshaft",
+        title: "Albero Motore",
+        note: "Selezione singola",
+        multi: false,
+        items: [
+          { id: "crank-orig", name: "Albero Motore Originale", price: 0, power: 0, topBonus: 0, wheelieBonus: 0, tier: 0 },
+          { id: "crank-70-spalle", name: "Albero Motore 70cc Spalle Piene / Anticipato", price: 125, power: 5, topBonus: 4, wheelieBonus: 0.2, tier: 2 },
+          { id: "crank-top-80", name: "Albero Top 80cc Corsa Dedicata", price: 155, power: 8, topBonus: 6, wheelieBonus: 0.35, tier: 4 },
+          { id: "crank-tpr-86", name: "Albero TPR 86cc Corsa Lunga", price: 185, power: 11, topBonus: 8, wheelieBonus: 0.5, tier: 5 },
+          { id: "crank-80-racing", name: "Albero 80cc Racing Biella Forgiata", price: 175, power: 9, topBonus: 7, wheelieBonus: 0.4, tier: 4 },
+          { id: "crank-90-racing", name: "Albero 90cc Corsa Lunga Racing", price: 220, power: 13, topBonus: 9, wheelieBonus: 0.6, tier: 6 },
+          { id: "crank-100-racing", name: "Albero 100cc Racing Alta Resistenza", price: 255, power: 15, topBonus: 11, wheelieBonus: 0.75, tier: 7 },
+          { id: "crank-100-juro", name: "Albero 100 Juro Racing", price: 290, power: 17, topBonus: 12, wheelieBonus: 0.85, tier: 7 }
+        ]
+      },
+      {
+        id: "clutch",
+        title: "Frizione & Trasmissione",
+        note: "Selezione singola",
+        multi: false,
+        items: [
+          { id: "clutch-orig", name: "Frizione Originale", price: 0, power: 0, topBonus: 0, wheelieBonus: 0 },
+          { id: "clutch-dischi-molle", name: "Dischi Frizione Rinforzati + Molle", price: 58, power: 3, topBonus: 1, wheelieBonus: 0.45 },
+          { id: "clutch-racing-vario", name: "Frizione Racing / Variatore Sportivo", price: 125, power: 6, topBonus: 3, wheelieBonus: 0.85 }
+        ]
+      },
+      {
+        id: "mix",
+        title: "Percentuale Miscela",
+        note: "Selezione singola (senza costo extra)",
+        multi: false,
+        items: [
+          { id: "mix-2", name: "Miscela 2% (Sintetico 100%)", price: 0, power: 0, topBonus: 0, wheelieBonus: 0 },
+          { id: "mix-2-5", name: "Miscela 2.5% (Strada / Sport)", price: 0, power: 1, topBonus: 0.5, wheelieBonus: 0.05 },
+          { id: "mix-3", name: "Miscela 3% (Uso Spinto / Racing)", price: 0, power: 2, topBonus: 1, wheelieBonus: 0.1 }
+        ]
+      },
+      {
+        id: "extra-modifiche",
+        title: "Altre Modifiche Meccaniche & Ciclistica",
+        note: "Selezione multipla",
+        multi: true,
+        items: [
+          { id: "mod-travasi-carter", name: "Raccordatura travasi e lavorazione carter", price: 110, power: 5, topBonus: 3.5, wheelieBonus: 0.35 },
+          { id: "mod-testa-squish", name: "Testa scomponibile / squish e compressione", price: 95, power: 3.5, topBonus: 2.5, wheelieBonus: 0.3 },
+          { id: "mod-candela-iridio", name: "Candela grado termico dedicato / iridio", price: 24, power: 1, topBonus: 1, wheelieBonus: 0.05 },
+          { id: "mod-radiatore-acqua", name: "Radiatore maggiorato / pompa acqua racing", price: 135, power: 2, topBonus: 1.5, wheelieBonus: 0.1 },
+          { id: "mod-centralina-anticipo", name: "Centralina / mappa anticipo dedicata", price: 145, power: 4, topBonus: 3.5, wheelieBonus: 0.25 },
+          { id: "mod-freno-radiale", name: "Pompa freno radiale / pinza maggiorata", price: 150, power: 0, topBonus: 0, wheelieBonus: 0.2 },
+          { id: "mod-mono-forcelle", name: "Monoammortizzatore / olio e molle forcelle", price: 165, power: 0, topBonus: 0.5, wheelieBonus: 0.3 },
+          { id: "mod-ingranaggi-cambio", name: "Rapporti interni cambio / trasmissione", price: 120, power: 2, topBonus: 3, wheelieBonus: 0.25 }
+        ]
+      },
+      {
+        id: "extra",
+        title: "Extra",
+        note: "Selezione multipla",
+        multi: true,
+        items: [
+          { id: "no-mixer", name: "Eliminazione miscelatore (no miscelatore)", price: 0, power: 1, topBonus: 0.5, wheelieBonus: 0.05 },
+          { id: "quick-throttle", name: "Comando Gas Rapido CNC", price: 45, power: 0, topBonus: 0, wheelieBonus: 0.2 },
+          { id: "grips-pegs", name: "Manopole Domino / Pedane Ergal Racing", price: 52, power: 0, topBonus: 0, wheelieBonus: 0.1 },
+          { id: "tire-semi-slick", name: "Gomme Semi Slick Strada / Motard", price: 165, power: 0.5, topBonus: 0.5, wheelieBonus: 0.3 },
+          { id: "tire-slick", name: "Gomme Slick Pista / Asciutto", price: 195, power: 1, topBonus: 1, wheelieBonus: 0.45 },
+          { id: "tire-sport-road", name: "Gomme Stradali Sportive (Grip Misto)", price: 145, power: 0, topBonus: 0.5, wheelieBonus: 0.25 },
+          { id: "tire-enduro-grip", name: "Gomme Tassellate / Enduro Grip", price: 155, power: 0, topBonus: 0, wheelieBonus: 0.2 },
+          { id: "temp-gauge", name: "Termometro Digitale Temperatura Acqua / Motore", price: 58, power: 0, topBonus: 0, wheelieBonus: 0 },
+          { id: "brake-wave-line", name: "Disco Wave / Tubi Freni in Treccia", price: 115, power: 0, topBonus: 0, wheelieBonus: 0.15 },
+          { id: "chain-gold-420", name: "Catena Rinforzata Passo 420 Racing", price: 64, power: 1, topBonus: 1, wheelieBonus: 0.1 },
+          { id: "rotor-inner", name: "Accensione / Rotore Interno Racing", price: 240, power: 5, topBonus: 3.5, wheelieBonus: 0.35 },
+          { id: "fork-preLoad", name: "Taratura Forcelle / Sfilamento Steli", price: 55, power: 0, topBonus: 0.5, wheelieBonus: 0.15 },
+          { id: "quick-shift-lever", name: "Leva Cambio / Leva Frizione Snodata", price: 49, power: 0, topBonus: 0, wheelieBonus: 0.1 },
+          { id: "exhaust-silencer-carbon", name: "Terminale in Carbonio / Titanio", price: 110, power: 2, topBonus: 1.5, wheelieBonus: 0.1 }
+        ]
+      }
+    ];
+
+    // Stato applicativo corrente
+    const state = {
+      modelId: VEHICLES[0].id,
+      year: YEARS[0],
+      pinion: VEHICLES[0].pinion,
+      sprocket: VEHICLES[0].sprocket,
+      single: {},
+      multi: new Set()
+    };
+
+    // Reimposta selezioni predefinite sul veicolo scelto
+    function initDefaultSelections(vehicle) {
+      try {
+        state.single = {};
+        state.multi.clear();
+        SECTIONS.forEach(sec => {
+          if (!sec.multi && sec.items.length > 0) {
+            state.single[sec.id] = sec.items[0].id;
+          }
+        });
+        state.pinion = vehicle.pinion;
+        state.sprocket = vehicle.sprocket;
+      } catch (err) {
+        console.error("Errore durante l'inizializzazione delle selezioni:", err);
+      }
+    }
+
+    function getVehicle() {
+      return VEHICLES.find(v => v.id === state.modelId) || VEHICLES[0];
+    }
+
+    function getSelectedSingleItem(sectionId) {
+      const sec = SECTIONS.find(s => s.id === sectionId);
+      if (!sec) return null;
+      return sec.items.find(it => it.id === state.single[sectionId]) || sec.items[0];
+    }
+
+    function getSelectedMultiItems(sectionId) {
+      const sec = SECTIONS.find(s => s.id === sectionId);
+      if (!sec) return [];
+      return sec.items.filter(it => state.multi.has(it.id));
+    }
+
+    // Calcola velocità massima, spunto 0-100m, impennata (1-10), peso totale, affidabilità (1-100) e costi
+    function computeMetrics() {
+      const v = getVehicle();
+      const origRatio = v.sprocket / v.pinion;
+      const curRatio = state.sprocket / state.pinion;
+
+      let totalPower = 0;
+      let topBonus = 0;
+      let wheelieBonus = 0;
+      let totalPrice = 0;
+      let maxTier = 0;
+      let isOriginal = true;
+
+      if (state.pinion !== v.pinion || state.sprocket !== v.sprocket) {
+        isOriginal = false;
+      }
+
+      SECTIONS.forEach(sec => {
+        if (sec.multi) {
+          getSelectedMultiItems(sec.id).forEach(it => {
+            totalPower += it.power || 0;
+            topBonus += it.topBonus || 0;
+            wheelieBonus += it.wheelieBonus || 0;
+            totalPrice += it.price || 0;
+            if (it.price > 0 || it.id !== "mix-2") isOriginal = false;
+          });
+        } else {
+          const it = getSelectedSingleItem(sec.id);
+          if (it) {
+            totalPower += it.power || 0;
+            topBonus += it.topBonus || 0;
+            wheelieBonus += it.wheelieBonus || 0;
+            totalPrice += it.price || 0;
+            if (it.tier && it.tier > maxTier) maxTier = it.tier;
+            if (sec.id !== "mix" && it !== sec.items[0]) {
+              isOriginal = false;
+            }
+          }
+        }
+      });
+
+      const ratioDelta = origRatio - curRatio;
+      const gearSpeedFactor = ratioDelta * 15.0;
+
+      // Velocità massima con tetto 54 km/h se maxTier === 0 oppure 82 + maxTier * 10.0
+      let speed = v.baseSpeed + topBonus * 1.02 + gearSpeedFactor + totalPower * 0.385;
+      const maxSpeedCap = maxTier === 0 ? 54 : (82 + maxTier * 10.0);
+      speed = Math.max(38, Math.min(maxSpeedCap, speed));
+
+      // Spunto 0-100m calibrato con rapporto (ratioDelta * 0.78)
+      const gearAccelFactor = ratioDelta * 0.78;
+      let accel = v.baseAccel - totalPower * 0.036 + gearAccelFactor;
+      accel = Math.max(5.5, Math.min(12.5, accel));
+
+      // Formula conservativa per l'impennata (1-10)
+      const gearWheelieFactor = -ratioDelta * 2.25;
+      const rawWheelie = Math.max(0, v.baseWheelie + wheelieBonus * 0.76 + gearWheelieFactor + totalPower * 0.020);
+      const wheelie = Math.max(1.0, Math.min(10.0, 1.0 + 9.0 * (1 - Math.exp(-rawWheelie / 9.6))));
+      const origWheelie = Math.max(1.0, Math.min(10.0, 1.0 + 9.0 * (1 - Math.exp(-v.baseWheelie / 9.6))));
+
+      const baseHp = v.type === "scooter" ? 2.4 : 2.2;
+      const estHp = Math.max(1.5, Math.min(35.0, baseHp + totalPower * 0.15));
+      const origHp = Math.max(1.5, baseHp);
+      const timeScore = Math.max(1.0, Math.min(10.0, 10.0 - ((accel - 5.0) / 7.5) * 9.0));
+
+      // Peso totale stimato (kg)
+      const origWeight = v.type === "scooter" ? 84.0 : 94.0;
+      let weightDelta = 0;
+      SECTIONS.forEach(sec => {
+        if (sec.multi) {
+          getSelectedMultiItems(sec.id).forEach(it => {
+            if (it.id === "mod-radiatore-acqua") weightDelta += 0.9;
+            else if (it.id === "mod-mono-forcelle") weightDelta += 0.6;
+            else if (it.id === "mod-freno-radiale") weightDelta += 0.3;
+            else if (it.id === "exhaust-silencer-carbon") weightDelta -= 0.5;
+            else if (it.id === "rotor-inner") weightDelta -= 0.4;
+          });
+        } else {
+          const it = getSelectedSingleItem(sec.id);
+          if (it) {
+            if (sec.id === "exhaust" && it.tier >= 5) weightDelta -= 0.4;
+            if (sec.id === "airfilter" && it.id.indexOf("filter-cone") === 0) weightDelta -= 0.3;
+            if (sec.id === "cylinder" && it.tier >= 6) weightDelta += 0.3;
+          }
+        }
+      });
+      const weightKg = Number(Math.max(70.0, Math.min(115.0, origWeight + weightDelta)).toFixed(1));
+      const origWeightKg = Number(origWeight.toFixed(1));
+
+      // Affidabilità meccanica stimata (1 - 100)
+      let rel = 92;
+      rel -= maxTier * 8.5;
+      if (totalPower > 60) rel -= (totalPower - 60) * 0.16;
+      const cylItem = getSelectedSingleItem("cylinder");
+      const crankItem = getSelectedSingleItem("crankshaft");
+      const exhItem = getSelectedSingleItem("exhaust");
+      const carbItem = getSelectedSingleItem("carburetor");
+      const clutchItem = getSelectedSingleItem("clutch");
+      const mixItem = getSelectedSingleItem("mix");
+      if (cylItem && crankItem && cylItem.tier >= 5 && crankItem.tier < 4) rel -= 14;
+      else if (cylItem && crankItem && cylItem.tier >= 4 && crankItem.tier < 3) rel -= 9;
+      if (cylItem && exhItem && cylItem.tier >= 4 && exhItem.tier <= 2) rel -= 6;
+      if (carbItem && cylItem && (carbItem.mm || 14) >= 24 && cylItem.tier <= 2) rel -= 5;
+      if (cylItem && clutchItem && cylItem.tier >= 4 && clutchItem.id === "clutch-orig") rel -= 6;
+      if (mixItem && cylItem && mixItem.id === "mix-2" && cylItem.tier >= 4) rel -= 4;
+      const reliability = Math.max(1, Math.min(100, Math.round(rel)));
+      const origReliability = 92;
+
+      return {
+        speed: Number(speed.toFixed(1)),
+        origSpeed: Number(v.baseSpeed.toFixed(1)),
+        accel: Number(accel.toFixed(1)),
+        origAccel: Number(v.baseAccel.toFixed(1)),
+        wheelie: Number(wheelie.toFixed(1)),
+        origWheelie: Number(origWheelie.toFixed(1)),
+        estHp: Number(estHp.toFixed(1)),
+        origHp: Number(origHp.toFixed(1)),
+        timeScore: Number(timeScore.toFixed(1)),
+        weightKg,
+        origWeightKg,
+        reliability,
+        origReliability,
+        totalPrice,
+        isOriginal,
+        curRatio: Number(curRatio.toFixed(2))
+      };
+    }
+
+    function getWheelieColor(score) {
+      if (score < 4.0) return "#60a5fa";
+      if (score < 6.8) return "#fbbf24";
+      if (score < 8.5) return "#ff6a00";
+      return "#ef4444";
+    }
+
+    // Aggiorna la barra di telemetria fissa in basso e i valori dei rapporti
+    function renderTelemetry() {
+      try {
+        const m = computeMetrics();
+
+        document.getElementById("origStatusBadge").textContent = m.isOriginal ? "100% Originale" : "Configurazione Modificata";
+        document.getElementById("pinionVal").textContent = `${state.pinion} denti`;
+        document.getElementById("sprocketVal").textContent = `${state.sprocket} denti`;
+        document.getElementById("gearingReadout").textContent = `${state.pinion} denti / ${state.sprocket} denti — Rapporto ${m.curRatio.toFixed(2)}`;
+
+        document.getElementById("speedValue").textContent = `${m.speed.toFixed(0)} km/h`;
+        const speedDiff = m.speed - m.origSpeed;
+        document.getElementById("speedDelta").textContent = `Originale: ${m.origSpeed.toFixed(0)} km/h (${speedDiff >= 0 ? "+" : ""}${speedDiff.toFixed(0)})`;
+
+        document.getElementById("accelValue").textContent = `${m.accel.toFixed(1)} s`;
+        const accelDiff = m.accel - m.origAccel;
+        document.getElementById("accelDelta").textContent = `Originale: ${m.origAccel.toFixed(1)} s (${accelDiff <= 0 ? "" : "+"}${accelDiff.toFixed(1)}s)`;
+
+        const wEl = document.getElementById("wheelieValue");
+        wEl.textContent = `${m.wheelie.toFixed(1)} / 10`;
+        wEl.style.color = getWheelieColor(m.wheelie);
+        const wDiff = m.wheelie - m.origWheelie;
+        document.getElementById("wheelieDelta").textContent = `Originale: ${m.origWheelie.toFixed(1)} / 10 (${wDiff >= 0 ? "+" : ""}${wDiff.toFixed(1)})`;
+      } catch (err) {
+        console.error("Errore durante l'aggiornamento della telemetria:", err);
+      }
+    }
+
+    // Renderizza tutte le 11 sezioni di componenti
+    function renderCatalog() {
+      try {
+        const container = document.getElementById("catalogContainer");
+        container.innerHTML = "";
+
+        SECTIONS.forEach(sec => {
+          const card = document.createElement("section");
+          card.className = "section-card";
+
+          const heading = document.createElement("div");
+          heading.className = "section-heading";
+          heading.innerHTML = `<div class="section-title">${sec.title}</div><div class="section-note">${sec.note}</div>`;
+          card.appendChild(heading);
+
+          const list = document.createElement("div");
+          list.className = "options-list";
+
+          sec.items.forEach(item => {
+            const isActive = sec.multi ? state.multi.has(item.id) : state.single[sec.id] === item.id;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = `opt-item${sec.multi ? " multi" : ""}${isActive ? " active" : ""}`;
+
+            const showPrice = sec.id !== "mix";
+            const priceLabel = showPrice ? (item.price === 0 ? "Incluso" : `${item.price} €`) : "";
+
+            btn.innerHTML = `
+              <span class="opt-left">
+                <span class="opt-indicator"></span>
+                <span class="opt-name">${item.name}</span>
+              </span>
+              ${showPrice ? `<span class="opt-price">${priceLabel}</span>` : ""}
+            `;
+
+            btn.addEventListener("click", () => {
+              if (sec.multi) {
+                if (state.multi.has(item.id)) {
+                  state.multi.delete(item.id);
+                } else {
+                  state.multi.add(item.id);
+                }
+              } else {
+                state.single[sec.id] = item.id;
+              }
+              renderCatalog();
+              renderTelemetry();
+            });
+
+            list.appendChild(btn);
+          });
+
+          card.appendChild(list);
+          container.appendChild(card);
+        });
+      } catch (err) {
+        console.error("Errore durante la generazione del catalogo:", err);
+      }
+    }
+
+    // Genera l'analisi completa della configurazione con tabelle, consigli e avvisi di problema
+    function buildAnalysis() {
+      try {
+        const v = getVehicle();
+        const m = computeMetrics();
+        const cyl = getSelectedSingleItem("cylinder");
+        const exh = getSelectedSingleItem("exhaust");
+        const carb = getSelectedSingleItem("carburetor");
+        const reed = getSelectedSingleItem("reed");
+        const intake = getSelectedSingleItem("intake");
+        const airfilter = getSelectedSingleItem("airfilter");
+        const crank = getSelectedSingleItem("crankshaft");
+        const clutch = getSelectedSingleItem("clutch");
+        const mix = getSelectedSingleItem("mix");
+        const mechMods = getSelectedMultiItems("extra-modifiche");
+        const extras = getSelectedMultiItems("extra");
+
+        const origRatio = v.sprocket / v.pinion;
+        const curRatio = m.curRatio;
+        const carbMm = carb && carb.mm ? carb.mm : 14;
+
+        const hasMechMod = (id) => mechMods.some(item => item.id === id);
+        const hasExtra = (id) => extras.some(item => item.id === id);
+
+        const panel = document.getElementById("resultPanel");
+
+        // Parere tecnico aderente al setup scelto
+        let mainOpinion = "";
+        if (m.isOriginal) {
+          if (v.type === "scooter") {
+            mainOpinion = `La tua ${v.name} (${state.year}) è completamente originale: trasmissione a variatore fluida e gestibile in città, con margine netto su scarico, gruppo termico e taratura se cerchi più scatto o allungo.`;
+          } else {
+            mainOpinion = `La tua ${v.name} (${state.year}) è completamente originale: motore docile e regolare nell'uso quotidiano, con ampi margini se vuoi più ripresa o velocità massima.`;
+          }
+        } else if (cyl.tier >= 6 && crank.tier < 5) {
+          mainOpinion = `Con un gruppo termico estremo come ${cyl.name}, l'albero ${crank.name} non è allineato al livello del cilindro: il rischio di usura precoce o rottura del banco è alto, serve un albero dedicato per quella cilindrata.`;
+        } else if (cyl.tier >= 4 && crank.tier < 3) {
+          mainOpinion = `Il cilindro ${cyl.name} spinge forte ma l'albero ${crank.name} resta sottodimensionato: per reggere i giri e la coppia in sicurezza dovresti abbinare un albero rinforzato o a corsa dedicata.`;
+        } else if (cyl.tier >= 4 && exh.tier <= 2) {
+          mainOpinion = `${cyl.name} ha molta più aria e gas di scarico da smaltire rispetto a quanto consenta ${exh.name}: la marmitta fa da collo di bottiglia e limita l'allungo.`;
+        } else if (cyl.tier === 2 && exh.tier <= 1 && carbMm <= 19) {
+          mainOpinion = `Setup stradale tranquillo e affidabile sulla ${v.name} (${state.year}) con ${cyl.name} e ${exh.name}: buona coppia ai bassi/medi senza esagerare nei consumi, ideale per tutti i giorni.`;
+        } else if (cyl.tier >= 5 && crank.tier >= 4 && exh.tier >= 5) {
+          mainOpinion = `Configurazione molto spinta sulla ${v.name} (${state.year}) con ${cyl.name}, ${exh.name} e ${crank.name}: prestazioni elevate (${m.speed.toFixed(0)} km/h stimati, ${m.accel.toFixed(1)} s sullo 0–100m), ma richiede messa a punto e controlli frequenti.`;
+        } else {
+          mainOpinion = `Configurazione intermedia sulla ${v.name} (${state.year}) con ${cyl.name}, ${exh.name} e ${carb.name}: stima di ${m.speed.toFixed(0)} km/h, 0–100m in ${m.accel.toFixed(1)} s e impennata ${m.wheelie.toFixed(1)}/10 con un discreto equilibrio generale.`;
+        }
+
+        // Consiglio Principale (priorità più alta)
+        const mainAdvice = [];
+        if (cyl.tier >= 6 && crank.tier < 5) {
+          mainAdvice.push(`Priorità assoluta all'albero motore: ${cyl.name} richiede un albero dedicato ad alta resistenza per reggere giri e sollecitazioni senza rischiare danni gravi.`);
+        } else if (cyl.tier >= 4 && clutch.id === "clutch-orig") {
+          mainAdvice.push(`Su ${cyl.name} la frizione originale rischia di slittare quando entra in coppia: monta almeno dischi rinforzati e molle più rigide (o una frizione/trasmissione sportiva).`);
+        } else if (curRatio < origRatio - 0.18) {
+          mainAdvice.push(`Hai allungato il rapporto finale (${state.pinion}/${state.sprocket} = ${curRatio.toFixed(2)} contro ${origRatio.toFixed(2)} di serie): guadagni velocità in allungo, ma perdi spunto da fermo e fai più fatica ad alzarla.`);
+        } else if (curRatio > origRatio + 0.18) {
+          mainAdvice.push(`Hai accorciato il rapporto finale (${state.pinion}/${state.sprocket} = ${curRatio.toFixed(2)} contro ${origRatio.toFixed(2)} di serie): hai più ripresa e impennata più pronta, ma mura prima in velocità massima.`);
+        } else if (m.isOriginal) {
+          mainAdvice.push(`Con i rapporti di serie (${state.pinion}/${state.sprocket} = ${curRatio.toFixed(2)}) il mezzo resta equilibrato: se vuoi più spunto senza stravolgere il motore puoi accorciare leggermente il rapporto finale.`);
+        } else {
+          mainAdvice.push(`Mantieni ben accordati ${cyl.name}, ${exh.name} e i rapporti ${state.pinion}/${state.sprocket} (${curRatio.toFixed(2)}): una carburazione pulita su getto massimo e spillo fa la differenza.`);
+        }
+
+        // Consigli Secondari (priorità media)
+        const secondaryAdvice = [];
+        if (carbMm >= 24 && cyl.tier <= 2) {
+          secondaryAdvice.push(`Un carburatore da ${carbMm}mm su ${cyl.name} è grande rispetto alla cilindrata: rischia di rendere la risposta sporca ai bassi/medi e più difficile da carburare.`);
+        } else if (carb.id === "carb-orig" && cyl.tier >= 2) {
+          secondaryAdvice.push(`Con ${cyl.name} il carburatore originale limita il riempimento: salire almeno a un 17.5mm o 19mm rende l'erogazione più piena.`);
+        }
+
+        if (cyl.tier >= 4 && !hasMechMod("mod-travasi-carter") && !hasMechMod("mod-testa-squish")) {
+          secondaryAdvice.push(`Per sfruttare meglio ${cyl.name}, controllare squish, compressione o lavorazione dei carter aiuta a non perdere cavalli per strada.`);
+        }
+
+        if (cyl.tier >= 5 && !hasExtra("temp-gauge") && !hasMechMod("mod-radiatore-acqua")) {
+          secondaryAdvice.push(`Su una cilindrata spinta come ${cyl.name}, tenere sotto controllo la temperatura (termometro o raffreddamento potenziato) riduce il rischio di scaldate.`);
+        }
+
+        if (mix.id === "mix-2" && cyl.tier >= 4) {
+          secondaryAdvice.push(`Con ${cyl.name} girare solo al 2% lascia poco margine: valutare il 2.5% o 3% con olio sintetico di qualità protegge meglio il gruppo termico.`);
+        } else if (mix.id === "mix-3" && cyl.tier <= 1 && m.isOriginal) {
+          secondaryAdvice.push(`Su un 50cc originale la miscela al 3% non porta vantaggi di prestazioni e può sporcare di più scarico e candela: il 2% sintetico è già adeguato.`);
+        }
+
+        if (hasExtra("no-mixer")) {
+          secondaryAdvice.push(`Avendo eliminato il miscelatore, fai sempre la miscela con precisione a ogni rifornimento e chiudi bene l'ingresso pompa sul carter.`);
+        }
+
+        if (m.speed >= 105 && !hasMechMod("mod-freno-radiale") && !hasExtra("brake-wave-line")) {
+          secondaryAdvice.push(`Con velocità stimata oltre i 100 km/h, migliorare i freni (disco wave, tubi in treccia o pompa/pinza più pronti) aumenta sicurezza in staccata.`);
+        }
+
+        if (secondaryAdvice.length === 0) {
+          secondaryAdvice.push(`Controlla periodicamente il colore della candela, la tensione catena (${state.pinion}/${state.sprocket}) e la regolarità al minimo dopo la messa a punto.`);
+        }
+
+        // Consiglio Bonus: suggerimenti opzionali / non urgenti (es. passaggio dal 21mm al 24mm)
+        let bonusAdvice = "";
+        if (carbMm === 21) {
+          bonusAdvice = `Se in futuro vuoi un pizzico di spinta in più ai regimi alti senza stravolgere il resto, passare dal 21mm a un 24mm è un'idea carina ma non indispensabile.`;
+        } else if (carbMm === 19) {
+          bonusAdvice = `Se hai già il 19mm e ti trovi bene, non è urgente cambiarlo: volendo puoi solo valutare un 21mm o lavorare su filtro/pacco lamellare per rifinire la risposta.`;
+        } else if (reed.id === "reed-orig" && cyl.tier >= 2) {
+          bonusAdvice = `Come extra non obbligatorio, aggiungere lamelle in carbonio o un pacco lamellare sportivo può rendere più pronta la risposta all'apertura del gas.`;
+        } else if (!hasExtra("quick-throttle") && m.wheelie >= 4.5) {
+          bonusAdvice = `Se ti piace il feeling diretto sul gas, un comando gas rapido CNC è un piccolo sfizio comodo ma non necessario per le prestazioni pure.`;
+        } else {
+          bonusAdvice = `A livello di sfizi non indispensabili, un terminale più leggero o una regolazione fine di forcelle/trasmissione può rifinire il feeling di guida senza cambiare la sostanza del setup.`;
+        }
+
+        // Avviso di problema critico in rosso in fondo quando rilevato
+        const problems = [];
+        if (cyl.tier >= 6 && crank.tier < 5) {
+          problems.push(`L'albero motore (${crank.name}) è troppo debole per ${cyl.name}: alto rischio di cedimento o sbiellamento.`);
+        } else if (cyl.tier >= 4 && crank.tier < 3) {
+          problems.push(`L'albero motore (${crank.name}) è sottodimensionato rispetto a ${cyl.name} e rischia di non reggere le sollecitazioni.`);
+        }
+        if (cyl.tier >= 4 && exh.tier <= 2) {
+          problems.push(`Lo scarico (${exh.name}) fa da tappo su ${cyl.name} e limita fortemente l'allungo.`);
+        }
+        if (carbMm >= 24 && cyl.tier <= 2) {
+          problems.push(`Il carburatore ${carb.name} è eccessivo per ${cyl.name} e rende la carburazione difficile e irregolare.`);
+        }
+        if (cyl.tier >= 5 && clutch.id === "clutch-orig") {
+          problems.push(`La frizione originale rischia di slittare pesantemente con ${cyl.name}.`);
+        }
+
+        const problemHtml = problems.length > 0
+          ? `<div class="result-block problem-box">
+               <div class="problem-title">Problema</div>
+               <div class="problem-text">${problems.join(" ")}</div>
+             </div>`
+          : "";
+
+        const extrasText = extras.length > 0 ? extras.map(e => e.name).join(", ") : "Nessun extra selezionato";
+        const mechText = mechMods.length > 0 ? mechMods.map(e => e.name).join(", ") : "Nessuna modifica extra meccanica/ciclistica";
+
+        panel.innerHTML = `
+          <div class="result-header">
+            <div class="result-title">Analisi Configurazione — ${v.name} (${state.year})</div>
+            <div class="result-total">Totale stimato: ${m.totalPrice} €</div>
+          </div>
+
+          <div class="result-block">
+            <h3>Tutti i Dati e le Statistiche</h3>
+            <ul class="summary-list">
+              <li><span class="summary-key">Mezzo &amp; Anno</span><span class="summary-val">${v.name} (${v.type.toUpperCase()}) — ${state.year}</span></li>
+              <li><span class="summary-key">Pignone / Corona / Rapporto</span><span class="summary-val">${state.pinion} denti / ${state.sprocket} denti — Rapporto ${m.curRatio.toFixed(2)} (Base ${v.pinion}/${v.sprocket} = ${origRatio.toFixed(2)})</span></li>
+              <li><span class="summary-key">Gruppo Termico</span><span class="summary-val">${cyl.name} (${cyl.price === 0 ? "Incluso" : cyl.price + " €"})</span></li>
+              <li><span class="summary-key">Marmitta / Scarico</span><span class="summary-val">${exh.name} (${exh.price === 0 ? "Incluso" : exh.price + " €"})</span></li>
+              <li><span class="summary-key">Carburatore</span><span class="summary-val">${carb.name} (${carb.price === 0 ? "Incluso" : carb.price + " €"})</span></li>
+              <li><span class="summary-key">Pacco Lamellare / Collettore</span><span class="summary-val">${reed.name} / ${intake.name}</span></li>
+              <li><span class="summary-key">Filtro Aria</span><span class="summary-val">${airfilter.name} (${airfilter.price === 0 ? "Incluso" : airfilter.price + " €"})</span></li>
+              <li><span class="summary-key">Albero Motore / Frizione</span><span class="summary-val">${crank.name} / ${clutch.name}</span></li>
+              <li><span class="summary-key">Percentuale Miscela</span><span class="summary-val">${mix.name}</span></li>
+              <li><span class="summary-key">Modifiche Meccaniche &amp; Ciclistica</span><span class="summary-val">${mechText}</span></li>
+              <li><span class="summary-key">Extra Selezionati</span><span class="summary-val">${extrasText}</span></li>
+              <li><span class="summary-key">Statistica Velocità Massima</span><span class="summary-val">${m.speed.toFixed(0)} km/h (Originale: ${m.origSpeed.toFixed(0)} km/h | ${(m.speed - m.origSpeed) >= 0 ? "+" : ""}${(m.speed - m.origSpeed).toFixed(0)} km/h)</span></li>
+              <li><span class="summary-key">Statistica Spunto 0–100m</span><span class="summary-val">${m.accel.toFixed(1)} s (Originale: ${m.origAccel.toFixed(1)} s | ${(m.accel - m.origAccel) <= 0 ? "" : "+"}${(m.accel - m.origAccel).toFixed(1)} s)</span></li>
+              <li><span class="summary-key">Statistica Impennata (1–10)</span><span class="summary-val">${m.wheelie.toFixed(1)} / 10 (Originale: ${m.origWheelie.toFixed(1)} / 10 | ${(m.wheelie - m.origWheelie) >= 0 ? "+" : ""}${(m.wheelie - m.origWheelie).toFixed(1)})</span></li>
+              <li><span class="summary-key">Peso Totale Stimato</span><span class="summary-val">${m.weightKg.toFixed(1)} kg (Base: ${m.origWeightKg.toFixed(1)} kg)</span></li>
+              <li><span class="summary-key">Affidabilità (1–100)</span><span class="summary-val">${m.reliability} / 100 (Base: ${m.origReliability} / 100)</span></li>
+              <li><span class="summary-key">Costo Totale Componenti</span><span class="summary-val">${m.totalPrice} €</span></li>
+            </ul>
+          </div>
+
+          <div class="result-block">
+            <h3>Quadro Prestazioni</h3>
+            <table class="quad-table">
+              <tbody>
+                <tr>
+                  <td>
+                    <div class="quad-label">Stima Cavalli</div>
+                    <div class="quad-val color-hp">${m.estHp.toFixed(1)} CV</div>
+                    <div class="quad-sub">Base: ${m.origHp.toFixed(1)} CV</div>
+                  </td>
+                  <td>
+                    <div class="quad-label">Velocità Massima</div>
+                    <div class="quad-val color-speed">${m.speed.toFixed(0)} km/h</div>
+                    <div class="quad-sub">Base: ${m.origSpeed.toFixed(0)} km/h</div>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <div class="quad-label">Voto Impennata</div>
+                    <div class="quad-val color-wheelie">${m.wheelie.toFixed(1)} / 10</div>
+                    <div class="quad-sub">Base: ${m.origWheelie.toFixed(1)} / 10</div>
+                  </td>
+                  <td>
+                    <div class="quad-label">Tempo (1–10)</div>
+                    <div class="quad-val color-time">${m.timeScore.toFixed(1)} / 10</div>
+                    <div class="quad-sub">0–100m in ${m.accel.toFixed(1)} s</div>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <div class="quad-label">Peso Totale</div>
+                    <div class="quad-val color-weight">${m.weightKg.toFixed(1)} kg</div>
+                    <div class="quad-sub">Base: ${m.origWeightKg.toFixed(1)} kg</div>
+                  </td>
+                  <td>
+                    <div class="quad-label">Affidabilità</div>
+                    <div class="quad-val color-reliability">${m.reliability}%</div>
+                    <div class="quad-sub">Base: ${m.origReliability}%</div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="result-block">
+            <h3>Altri Dati</h3>
+            <table class="color-table">
+              <thead>
+                <tr>
+                  <th>Voce</th>
+                  <th>Dettaglio</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="row-a">
+                  <td><strong>Mezzo &amp; Anno</strong></td>
+                  <td>${v.name} (${v.type.toUpperCase()}) — ${state.year}</td>
+                </tr>
+                <tr class="row-b">
+                  <td><strong>Pignone / Corona</strong></td>
+                  <td>${state.pinion} denti / ${state.sprocket} denti — Rapporto ${m.curRatio.toFixed(2)} (Base ${(v.sprocket / v.pinion).toFixed(2)})</td>
+                </tr>
+                <tr class="row-c">
+                  <td><strong>Alimentazione &amp; Filtro</strong></td>
+                  <td>${carb.name} — ${airfilter.name}</td>
+                </tr>
+                <tr class="row-d">
+                  <td><strong>Miscela &amp; Costo Totale</strong></td>
+                  <td>${mix.name} — <strong>${m.totalPrice} €</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="result-block">
+            <h3>Parere Tecnico</h3>
+            <p>${mainOpinion}</p>
+          </div>
+
+          <div class="result-block">
+            <h3>Consiglio Principale</h3>
+            <ul class="advice-list">
+              ${mainAdvice.map(a => `<li>${a}</li>`).join("")}
+            </ul>
+          </div>
+
+          <div class="result-block secondary-advice-box">
+            <h3>Consigli Secondari</h3>
+            <ul class="advice-list">
+              ${secondaryAdvice.map(a => `<li>${a}</li>`).join("")}
+            </ul>
+          </div>
+
+          <div class="result-block bonus-advice-box">
+            <h3>Consiglio Bonus</h3>
+            <p>${bonusAdvice}</p>
+          </div>
+
+          ${problemHtml}
+        `;
+
+        panel.classList.add("visible");
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (err) {
+        console.error("Errore durante la generazione dell'analisi:", err);
+      }
+    }
+
+    // Collega i selettori modello/anno, gli slider dei rapporti e i pulsanti azione
+    function populateSelectors() {
+      try {
+        const modelSelect = document.getElementById("modelSelect");
+        const yearSelect = document.getElementById("yearSelect");
+
+        modelSelect.innerHTML = VEHICLES.map(v => `<option value="${v.id}">${v.name}</option>`).join("");
+        yearSelect.innerHTML = YEARS.map(y => `<option value="${y}">${y}</option>`).join("");
+
+        modelSelect.value = state.modelId;
+        yearSelect.value = String(state.year);
+
+        modelSelect.addEventListener("change", () => {
+          state.modelId = modelSelect.value;
+          const v = getVehicle();
+          initDefaultSelections(v);
+          document.getElementById("pinionSlider").value = state.pinion;
+          document.getElementById("sprocketSlider").value = state.sprocket;
+          document.getElementById("resultPanel").classList.remove("visible");
+          renderCatalog();
+          renderTelemetry();
+        });
+
+        yearSelect.addEventListener("change", () => {
+          state.year = Number(yearSelect.value);
+          renderTelemetry();
+        });
+
+        document.getElementById("resetBtn").addEventListener("click", () => {
+          const v = getVehicle();
+          initDefaultSelections(v);
+          document.getElementById("pinionSlider").value = state.pinion;
+          document.getElementById("sprocketSlider").value = state.sprocket;
+          document.getElementById("resultPanel").classList.remove("visible");
+          renderCatalog();
+          renderTelemetry();
+        });
+
+        document.getElementById("pinionSlider").addEventListener("input", e => {
+          state.pinion = Number(e.target.value);
+          renderTelemetry();
+        });
+
+        document.getElementById("sprocketSlider").addEventListener("input", e => {
+          state.sprocket = Number(e.target.value);
+          renderTelemetry();
+        });
+
+        document.getElementById("analyzeBtn").addEventListener("click", buildAnalysis);
+      } catch (err) {
+        console.error("Errore durante l'inizializzazione dei controlli:", err);
+      }
+    }
+
+    // Avvio iniziale del simulatore
+    initDefaultSelections(getVehicle());
+    populateSelectors();
+    renderCatalog();
+    renderTelemetry();
+  </script>
+</body>
+</html>
